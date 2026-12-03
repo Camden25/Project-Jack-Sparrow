@@ -224,12 +224,21 @@ func _on_peer_connected(peer_id: int):
 	if multiplayer.is_server():
 		for existing_id in PlayerManager.player_registry:
 			var data = PlayerManager.player_registry[existing_id]
-			_sync_existing_player.rpc_id(peer_id, existing_id, data.steam_id, data.name)
+			_sync_existing_player.rpc_id(
+				peer_id,
+				existing_id,
+				data.steam_id,
+				data.name,
+				int(data.team)
+			)
 		
 
 @rpc("authority", "call_remote", "reliable")
-func _sync_existing_player(existing_peer_id: int, steam_id: int, player_name: String):
+func _sync_existing_player(existing_peer_id: int, steam_id: int, player_name: String, team: int):
 	PlayerManager.register_player(existing_peer_id, steam_id, player_name)
+	if PlayerManager.player_registry.has(existing_peer_id):
+		PlayerManager.player_registry[existing_peer_id].team = team as PlayerManager.Team
+	PlayerManager.emit_signal("team_assigned", existing_peer_id, team as PlayerManager.Team)
 
 func _on_peer_disconnected(peer_id: int):
 	PlayerManager.unregister_player(peer_id)

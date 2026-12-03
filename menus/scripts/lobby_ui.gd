@@ -12,6 +12,7 @@ extends Control
 @onready var lobby_list: ItemList = $VBoxContainer/LobbyList
 @onready var join_selected_button: Button = $VBoxContainer/JoinSelectedButton
 @onready var settings_button: Button = $VBoxContainer/SettingsButton
+@onready var quit_button: Button = $VBoxContainer/QuitButton
 @onready var settings_menu: SettingsMenu = $SettingsMenu
 
 @export var available_maps: Array[String]
@@ -40,6 +41,7 @@ func _ready():
 	start_button.pressed.connect(_on_start_pressed)
 	switch_map_button.pressed.connect(_on_switch_map_pressed)
 	settings_button.pressed.connect(_on_settings_pressed)
+	quit_button.pressed.connect(_on_quit_pressed)
 	settings_menu.return_pressed.connect(_on_settings_return_pressed)
 	settings_menu.hide()
 	
@@ -119,6 +121,9 @@ func _on_switch_map_pressed():
 
 func _on_settings_pressed():
 	settings_menu.show()
+
+func _on_quit_pressed():
+	get_tree().quit()
 
 func _on_settings_return_pressed():
 	settings_menu.hide()

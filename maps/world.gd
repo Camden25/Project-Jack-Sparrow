@@ -38,6 +38,14 @@ func _spawn_player(peer_id: int) -> Node:
 	if not multiplayer.is_server():
 		return null
 
+	var existing_player = players_node.get_node_or_null(str(peer_id))
+	if existing_player:
+		var existing_spawn_pos = respawn_manager.get_spawn_position(peer_id)
+		existing_player.confirm_spawn(existing_spawn_pos)
+		if peer_id != 1:
+			_delayed_spawn_confirm(peer_id, existing_spawn_pos)
+		return existing_player
+
 	var hero_data = PlayerManager.get_hero_for_peer(peer_id)
 	var scene = hero_data.hero_scene if hero_data else preload("res://player/scenes/player.tscn")
 	var spawn_pos = respawn_manager.get_spawn_position(peer_id)

@@ -2,7 +2,10 @@
 
 ## 🔴 Bugs
 
-- [ ] **Lobby player list** — names not always correct on join
+- [x] **3rd Player Spectate** — 3rd joiner sometimes ends up spectating instead of looking through their own camera. their character is spawned though
+- [x] **Character Outlines** — No one aside from host sees teammates outlines. the host sees the behind walls outline all of the time instead of only when the person is behind walls. no one sees enemy outlines.
+- [x] **Cannoneer** — The throw ally cannon doesn't work. when the cannoneer enters pickup mode, even when a teammate accepts it, it doesn't actually pick them up.
+- [x] **Name and Health Bar** — For anyone that isn't the host, any non-host player has "test name" as their name  and a blank health bar.
 
 ---
 

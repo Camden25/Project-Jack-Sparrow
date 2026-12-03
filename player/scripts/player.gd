@@ -68,6 +68,7 @@ func _ready():
 	_setup_team_outline()
 	_setup_crew_shot_ghost()
 	PlayerManager.team_assigned.connect(_on_team_assigned)
+	PlayerManager.player_registered.connect(_on_player_registered)
 	_update_gate_collision_mask()
 	_update_team_outline()
 
@@ -96,12 +97,7 @@ func _ready():
 			_setup_health_bar(peer_id)
 		else:
 			print("connecting to player_registered signal")
-			PlayerManager.player_registered.connect(
-				func(registered_id):
-					print("player_registered fired for ", registered_id, " waiting for ", peer_id)
-					if registered_id == peer_id:
-						_setup_health_bar(peer_id)
-			)
+			PlayerManager.player_registered.connect(_on_player_registered)
 	
 	if not is_multiplayer_authority():
 		$Head/Camera3D.current = false
@@ -154,6 +150,12 @@ func _on_team_assigned(peer_id: int, _team: int):
 		_update_gate_collision_mask()
 	if peer_id == get_multiplayer_authority() or peer_id == multiplayer.get_unique_id():
 		_update_team_outline()
+	if world_health_bar and is_instance_valid(world_health_bar) and peer_id == get_multiplayer_authority():
+		_refresh_world_health_bar()
+
+func _on_player_registered(peer_id: int):
+	if world_health_bar and is_instance_valid(world_health_bar) and peer_id == get_multiplayer_authority():
+		_refresh_world_health_bar()
 
 func _update_gate_collision_mask() -> void:
 	var team := PlayerManager.get_team(get_multiplayer_authority())
@@ -180,7 +182,8 @@ func _update_team_outline():
 		return
 
 	var is_teammate := player_team == local_team
-	_team_outline_material.shader = XRAY_OUTLINE_SHADER if is_teammate else VISIBLE_OUTLINE_SHADER
+	var is_blocked := is_teammate and _is_player_behind_cover()
+	_team_outline_material.shader = XRAY_OUTLINE_SHADER if is_blocked else VISIBLE_OUTLINE_SHADER
 	_team_outline_material.set_shader_parameter(
 		"outline_color",
 		TEAMMATE_OUTLINE_COLOR if is_teammate else ENEMY_OUTLINE_COLOR
@@ -191,13 +194,35 @@ func _update_team_outline():
 	)
 	_team_outline.visible = _is_active and not hidden_from_carrier
 
+func _is_player_behind_cover() -> bool:
+	var local_player := get_tree().get_nodes_in_group("players").filter(
+		func(player): return player is Player and player.get_multiplayer_authority() == multiplayer.get_unique_id()
+	)
+	if local_player.is_empty():
+		return false
+	
+	var camera = (local_player[0] as Player).camera
+	if not is_instance_valid(camera):
+		return false
+	
+	var from: Vector3 = camera.global_position
+	var to := global_position + Vector3.UP * 0.9
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	query.exclude = [get_rid()]
+	var local_rid = (local_player[0] as Node3D).get_rid()
+	if query.exclude is Array:
+		query.exclude.append(local_rid)
+	
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return not hit.is_empty()
+
 func _setup_smoke_outline_viewport():
 	_smoke_outline_canvas_layer = get_node_or_null("SmokeOutlineLayer") as CanvasLayer
 	_smoke_outline_viewport = get_node_or_null("SmokeOutlineLayer/ViewportContainer/OutlineViewport") as SubViewport
 	_smoke_outline_camera = get_node_or_null("SmokeOutlineLayer/ViewportContainer/OutlineViewport/OutlineCamera3D") as Camera3D
 	if not _smoke_outline_canvas_layer or not _smoke_outline_viewport or not _smoke_outline_camera:
 		return
-
+	
 	_smoke_outline_canvas_layer.visible = false
 	_smoke_outline_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_smoke_outline_viewport.world_3d = get_viewport().world_3d
@@ -205,7 +230,7 @@ func _setup_smoke_outline_viewport():
 func _enable_smoke_outline_viewport():
 	if not _smoke_outline_canvas_layer or not _smoke_outline_viewport:
 		return
-
+	
 	_smoke_outline_canvas_layer.visible = true
 	_smoke_outline_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_sync_smoke_outline_camera()
@@ -213,7 +238,7 @@ func _enable_smoke_outline_viewport():
 func _sync_smoke_outline_camera():
 	if not _smoke_outline_camera:
 		return
-
+	
 	_smoke_outline_camera.global_transform = camera.global_transform
 	_smoke_outline_camera.fov = camera.fov
 	_smoke_outline_camera.near = camera.near
@@ -232,7 +257,7 @@ func set_smoke_outline_visible(smoke_visible: bool):
 func handle_crew_shot_input(event: InputEvent) -> bool:
 	if not is_multiplayer_authority():
 		return false
-
+	
 	if _crew_shot_invitation_id >= 0:
 		if event.is_action_pressed("crew_shot_interact"):
 			_request_crew_shot_invitation(true)
@@ -240,7 +265,7 @@ func handle_crew_shot_input(event: InputEvent) -> bool:
 		if event.is_action_pressed("crew_shot_decline"):
 			_request_crew_shot_invitation(false)
 			return true
-
+	
 	if _crew_shot_is_held:
 		if event.is_action_pressed("crew_shot_interact"):
 			_request_crew_shot_cancel()
@@ -254,7 +279,7 @@ func _request_crew_shot_invitation(accept: bool):
 	if not crew_shot:
 		_clear_crew_shot_invitation()
 		return
-
+	
 	if accept:
 		crew_shot.call("request_accept_from_client", _crew_shot_invitation_id)
 	else:
@@ -340,7 +365,7 @@ func _set_crew_shot_held(cannoneer_id: int, is_held: bool, launch_velocity: Vect
 			if hud:
 				hud.call("show_crew_shot_prompt", "LOADED IN CANNON  |  G: cancel")
 		return
-
+	
 	if not _crew_shot_is_held or _crew_shot_carrier_id != cannoneer_id:
 		return
 	_follow_crew_shot_carrier()
@@ -377,7 +402,7 @@ func _setup_crew_shot_ghost():
 	var body_mesh := get_node_or_null("MeshInstance3D") as MeshInstance3D
 	if not body_mesh or not body_mesh.mesh:
 		return
-
+	
 	_crew_shot_ghost = body_mesh.duplicate() as MeshInstance3D
 	_crew_shot_ghost.name = "CrewShotGhost"
 	var ghost_material := StandardMaterial3D.new()
@@ -404,7 +429,7 @@ func _follow_crew_shot_carrier():
 func _unhandled_input(event):
 	if not is_multiplayer_authority():
 		return
-
+	
 	if handle_crew_shot_input(event):
 		return
 	
@@ -429,6 +454,7 @@ func _unhandled_input(event):
 func _process(delta: float) -> void:
 	if multiplayer.has_multiplayer_peer() == false:
 		return
+	_update_team_outline()
 	if is_multiplayer_authority():
 		_sync_smoke_outline_camera()
 	elif (
@@ -509,11 +535,22 @@ func _submit_network_state(pos: Vector3, player_rotation: Vector3, head_rotation
 func _setup_health_bar(peer_id: int):
 	print("_setup_health_bar called for ", peer_id, " on client ", multiplayer.get_unique_id())
 	print("player registry: ", PlayerManager.player_registry)
+	_refresh_world_health_bar()
+
+func _refresh_world_health_bar():
+	if not world_health_bar or not is_instance_valid(world_health_bar):
+		return
+	var peer_id := get_multiplayer_authority()
 	var player_name = PlayerManager.get_player_name(peer_id)
 	var player_team = PlayerManager.get_team(peer_id)
 	world_health_bar.setup(player_name, player_team)
-	health_component.health_changed.connect(func(h): world_health_bar.update_health(h, health_component.MAX_HEALTH))
+	if not health_component.health_changed.is_connected(_on_world_health_bar_health_changed):
+		health_component.health_changed.connect(_on_world_health_bar_health_changed)
 	world_health_bar.update_health(health_component.health, health_component.MAX_HEALTH)
+
+func _on_world_health_bar_health_changed(new_health: int):
+	if world_health_bar and is_instance_valid(world_health_bar):
+		world_health_bar.update_health(new_health, health_component.MAX_HEALTH)
 
 func set_active(active: bool):
 	_is_active = active
@@ -547,6 +584,9 @@ func confirm_spawn(spawn_pos: Vector3):
 	print("confirm_spawn called on ", multiplayer.get_unique_id(), " pos: ", spawn_pos)
 	global_position = spawn_pos
 	spawn_confirmed = true
+	if is_multiplayer_authority():
+		camera.current = true
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func confirm_respawn(spawn_pos: Vector3):
 	spawn_confirmed = false

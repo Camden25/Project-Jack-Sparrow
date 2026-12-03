@@ -72,9 +72,14 @@ text = "Map 0"
 layout_mode = 2
 text = "Practice Range (Local)"
 
-[node name="SettingsButton" type="Button" parent="VBoxContainer"]
+[node name="SettingsButton" type="Button" parent="VBoxContainer" unique_id=193526044]
 layout_mode = 2
 text = "Settings"
 
-[node name="SettingsMenu" parent="." instance=ExtResource("2_settings")]
+[node name="QuitButton" type="Button" parent="VBoxContainer" unique_id=1954318569]
+layout_mode = 2
+text = "Quit"
+
+[node name="SettingsMenu" parent="." unique_id=116875936 instance=ExtResource("2_settings")]
 visible = false
+layout_mode = 1

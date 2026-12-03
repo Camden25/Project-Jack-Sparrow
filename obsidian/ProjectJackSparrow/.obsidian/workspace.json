@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Infrastructure/Matchmaking & Servers.md",
+                "file": "Todo.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Matchmaking & Servers"
+              "title": "Todo"
             }
           }
         ]
@@ -188,10 +188,11 @@
       "bases:Create new base": false
     }
   },
-  "active": "1cae633058b39adc",
+  "active": "57a86fe79ff07455",
   "lastOpenFiles": [
-    "Todo.md",
     "Ideas & Backlog.md",
+    "Infrastructure/Matchmaking & Servers.md",
+    "Todo.md",
     "Heroes/Hook.md",
     "Gamemodes/Claim.md",
     "Heroes/Scout Sword Dude.md",
@@ -207,7 +208,6 @@
     "Systems/Game Flow.md",
     "Systems/Networking.md",
     "Systems/Weapon System.md",
-    "Infrastructure/Matchmaking & Servers.md",
     "file:C:/Users/camde/Downloads/survey_of_jazz_midterm_study_guide.md"
   ]
 }

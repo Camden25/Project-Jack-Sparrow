@@ -26,4 +26,4 @@ mesh = SubResource("QuadMesh_b618d")
 
 [node name="NameLabel" type="Label3D" parent="BillboardContainer" unique_id=2147066170]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.30778313, 0.02)
-text = "test name"
+text = ""

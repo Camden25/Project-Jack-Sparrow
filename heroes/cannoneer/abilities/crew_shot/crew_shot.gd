@@ -159,7 +159,7 @@ func _refresh_invited_peers():
 		eligible_peers[peer_id] = true
 
 	var ally_dummy := _get_nearby_ally_dummy()
-	if ally_dummy:
+	if ally_dummy and eligible_peers.is_empty():
 		_clear_invites()
 		_declined_peers.clear()
 		held_peer_id = -1
